@@ -17,7 +17,6 @@ from .modeling_qwen3_kv import Qwen3ForCausalLM as KVQwen3ForCausalLM
 from .utils import *
 from .kv_cache import initialize_past_key_values
 
-from .cnets import Model
 from .cnets1 import Model as Model1
 from .configs import EConfig
 
@@ -53,8 +52,27 @@ class EaModel(nn.Module):
         except:
             bias = True
         if use_eagle3:
-            self.ea_layer = Model(config, bias=bias, total_tokens=total_token, depth=depth, top_k=top_k,
-                                  threshold=threshold, path=base_model_name_or_path,load_emb=True)
+            if 'linear' in ea_model_path:
+                if 'with_norm_pure' in ea_model_path:
+                    from .cnet_linear_with_norm_pure import Model
+                    print('加载仅带norm的线性注意力的draft model,没有u和最后的norm,有silu')
+                    self.ea_layer = Model(config, bias=bias, total_tokens=total_token, depth=depth, top_k=top_k,
+                                        threshold=threshold, path=base_model_name_or_path,load_emb=True)
+                elif 'with_norm' in ea_model_path:
+                    from .cnet_linear_with_norm import Model
+                    print('加载带有norm的线性注意力的draft model')
+                    self.ea_layer = Model(config, bias=bias, total_tokens=total_token, depth=depth, top_k=top_k,
+                                        threshold=threshold, path=base_model_name_or_path,load_emb=True)
+                else:
+                    from .cnets_linear import Model
+                    print('加载原版线性注意力的draft model')
+                    self.ea_layer = Model(config, bias=bias, total_tokens=total_token, depth=depth, top_k=top_k,
+                                        threshold=threshold, path=base_model_name_or_path,load_emb=True)
+            else:
+                from .cnets import Model
+                print('加载标准注意力的draft model')
+                self.ea_layer = Model(config, bias=bias, total_tokens=total_token, depth=depth, top_k=top_k,
+                                    threshold=threshold, path=base_model_name_or_path,load_emb=True)
         else:
             self.ea_layer = Model1(config, bias=bias, total_tokens=total_token, depth=depth, top_k=top_k,
                                   threshold=threshold, path=base_model_name_or_path,load_emb=True)
@@ -208,6 +226,10 @@ class EaModel(nn.Module):
             is_llama3=False,
 
     ):
+        all_accept_length = 0
+        forward_times = 0
+        acc_0_times = 0
+
         if is_llama3:
             stop_token_id = self.tokenizer.convert_tokens_to_ids("<|eot_id|>")
 
@@ -270,7 +292,10 @@ class EaModel(nn.Module):
             best_candidate, accept_length, sample_p = evaluate_posterior(
                 logits, candidates, logits_processor
             )
-            # print(accept_length)
+            if accept_length==0:
+                acc_0_times += 1
+            all_accept_length += accept_length
+            forward_times += 1
             # Adjusting the input sequence, draft model forward
             input_ids, draft_tokens, retrieve_indices, tree_mask, tree_position_ids, new_token, hidden_state, sample_token = update_inference_inputs(
                 input_ids,
@@ -297,10 +322,11 @@ class EaModel(nn.Module):
                 break
             if input_ids.shape[1] > max_length:
                 break
+        print('avg accept length:', all_accept_length/ forward_times, '     acc_0_times:',acc_0_times)
         if not log:
             return input_ids
         else:
-            return input_ids, new_token, idx
+            return input_ids, new_token, idx, all_accept_length/ forward_times
 
     @torch.no_grad()
     def naivegenerate(
