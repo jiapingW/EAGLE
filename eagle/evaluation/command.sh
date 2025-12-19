@@ -75,3 +75,52 @@ CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 deepspeed main.py \
     --trainpath /home/wjp/projects/EAGLE/data/qwen2_data/sft_data/all_filtered_500_train.jsonl \
     --savedir /disk3/wjp/ckpt/qwq \
     --deepspeed_config ds_config.json
+
+
+# baseline测试
+CUDA_VISIBLE_DEVICES=0 python benchmark.py     \
+    --base_model_path /mnt/nas/wangjiaping/pretrained_models/Qwen3-8B     \
+    --ea_model_path /mnt/nas/wangjiaping/projects/SpecForge/outputs/linear_attn/epoch_4_step_125000       \
+    --model_type qwen3     --depth 3     --top_k 10     --total_token 30      \
+    --output_path /mnt/nas/wangjiaping/projects/eagle3_output/qwen3-linear-eagle3/gsm8k.jsonl \
+    --use_tree \
+    --few_shots \
+    --vanilla \
+    --max-new-tokens 256 \
+    --dataset_name longbench
+
+
+# eagle3测试
+CUDA_VISIBLE_DEVICES=1 python benchmark.py     \
+    --base_model_path /mnt/nas/wangjiaping/pretrained_models/Qwen3-8B     \
+    --ea_model_path /mnt/nas/wangjiaping/projects/SpecForge/outputs/linear_attn/epoch_4_step_125000       \
+    --model_type qwen3      \
+    --output_path /mnt/nas/wangjiaping/projects/eagle3_output/qwen3-linear-eagle3/gsm8k.jsonl \
+    --use_tree \
+    --few_shots \
+    --max-new-tokens 256 \
+    --depth 3     --top_k 10     --total_token 30     --dataset_name alpaca 
+
+CUDA_VISIBLE_DEVICES=1 python benchmark.py     \
+    --base_model_path /mnt/nas/wangjiaping/pretrained_models/Qwen3-8B     \
+    --ea_model_path /mnt/nas/wangjiaping/projects/SpecForge/outputs/softmax_attn/epoch_2_step_75000       \
+    --model_type qwen3       \
+    --output_path /mnt/nas/wangjiaping/projects/eagle3_output/qwen3-linear-eagle3/gsm8k.jsonl \
+    --use_tree \
+    --few_shots \
+    --max-new-tokens 256 \
+    --depth 3     --top_k 1     --total_token 3 --dataset_name gsm8k
+
+
+# mt-bench 测试
+CUDA_VISIBLE_DEVICES=0 python gen_ea_answer_qwen3.py \
+    --ea-model-path /mnt/nas/wangjiaping/projects/SpecForge/outputs/linear_attn/epoch_4_step_125000     \
+    --base-model-path /mnt/nas/wangjiaping/pretrained_models/Qwen3-8B     \
+    --max-new-token 256     \
+    --temperature 0 \
+    --use-eagle3 \
+    --depth 2 \
+    --top-k 10 \
+    --total-token 30 \
+    --temperature 0 \
+    

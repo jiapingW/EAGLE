@@ -148,7 +148,7 @@ def get_model_answers(
             torch.cuda.synchronize()
             start_time = time.time()
 
-            output_ids, new_token, idx = model.eagenerate(
+            output_ids, new_token, idx, acc_len = model.eagenerate(
                 torch.as_tensor(input_ids).cuda(),
                 temperature=temperature,
                 log=True
@@ -192,6 +192,8 @@ def get_model_answers(
     print('Warmup done')
 
     # questions=questions[6:]
+    all_accept_length = 0.0
+    forward_calls = 0
     for question in tqdm(questions):
 
         choices = []
@@ -212,11 +214,13 @@ def get_model_answers(
 
                 torch.cuda.synchronize()
                 start_time = time.time()
-                output_ids, new_token, idx = model.eagenerate(
+                output_ids, new_token, idx, acc_len = model.eagenerate(
                     torch.as_tensor(input_ids).cuda(),
                     temperature=temperature,
                     log=True
                 )
+                all_accept_length += acc_len
+                forward_calls += 1
                 torch.cuda.synchronize()
                 total_time = time.time() - start_time
                 output_ids = output_ids[0][len(input_ids[0]):]
@@ -267,7 +271,7 @@ def get_model_answers(
                 "tstamp": time.time(),
             }
             fout.write(json.dumps(ans_json) + "\n")
-
+    print('平均接收长度:',all_accept_length/forward_calls)
 
 def reorg_answer_file(answer_file):
     """Sort by question id and de-duplication"""

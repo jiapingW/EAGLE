@@ -3,6 +3,7 @@ import os
 import torch
 
 DATASET_DIR="/mnt/nas/wangjiaping/EAGLE/eagle/data/"
+LONGBENCH_DATASET_DIR="/mnt/nas/wangjiaping/EAGLE/eagle/data/LongBench/"
 
 def load_model(base_model_path,ea_model_path,topk,depth,total_token,use_tree,use_sps):
     if use_sps:
@@ -59,18 +60,18 @@ def load_dataset(dataset_name, use_all_data=False):
         else:
             dataset_path = DATASET_DIR + 'humaneval/question.jsonl'
     elif dataset_name=='alpaca':
-        dataset_path = '/home/wjp/projects/EAGLE/eagle/data/alpaca/question.jsonl'
+        dataset_path = DATASET_DIR + 'alpaca/question.jsonl'
     elif dataset_name=='sum':
         if use_all_data:
             dataset_path = '/home/wjp/datasets/experiments/xsum.jsonl'
         else:
             dataset_path = DATASET_DIR + 'sum/question.jsonl'
     elif dataset_name=='qa':
-        dataset_path = '/home/wjp/projects/EAGLE/eagle/data/qa/question.jsonl'
+        dataset_path = DATASET_DIR + 'qa/question.jsonl'
     elif dataset_name=='longbench':
-        dataset_path ='/home/wjp/datasets/LongBench/hotpotqa_e_all.jsonl'
+        dataset_path = LONGBENCH_DATASET_DIR + 'hotpotqa_e_all.jsonl'
     elif dataset_name=='repobench':
-        dataset_path ='/home/wjp/datasets/LongBench/repobench-p_small.jsonl'
+        dataset_path = LONGBENCH_DATASET_DIR + 'repobench-p_small.jsonl'
     elif dataset_name=='ultrachat':
         dataset_path ='/mnt/nas/wangjiaping/EAGLE/eagle/data/ultrachat/question.jsonl'
     else:

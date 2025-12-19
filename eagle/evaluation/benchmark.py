@@ -73,6 +73,8 @@ def main(args):
         for data in tqdm(datas):
             input_ids = load_input_ids(data, tokenizer, args.model_type, args.dataset_name, args.few_shots)
             print('问题的长度:',input_ids.shape)
+            if input_ids.shape[1]>=14889:
+                continue
             if args.use_sps:
                 torch.cuda.synchronize()
                 start_time = time.time()
